@@ -1,6 +1,6 @@
 // D0: /api/health відрізняє «база відповіла» від «база недоступна, призупинена чи ключ хибний».
 import { describe, expect, it } from "vitest";
-import { classifyDbProbe } from "@/lib/health";
+import { appEnvFrom, classifyDbProbe, supabaseRefFrom } from "@/lib/health";
 
 describe("classifyDbProbe (/api/health)", () => {
   it("рахує базу живою, коли запит пройшов або Postgres відмовив у правах (42501)", () => {
@@ -29,5 +29,22 @@ describe("classifyDbProbe (/api/health)", () => {
       reason: "status-503-PGRST002",
     });
     expect(classifyDbProbe({ status: 0, error: { message: "fetch failed" } })).toEqual({ db: "down", reason: "status-0" });
+  });
+});
+
+describe("appEnv і supabaseRef (/api/health, WS11 staging)", () => {
+  it("ref береться з адреси проєкту Supabase, інакше null", () => {
+    expect(supabaseRefFrom("https://sqmwwkmretnvqwyztwfs.supabase.co")).toBe("sqmwwkmretnvqwyztwfs");
+    expect(supabaseRefFrom("https://jtuokbexjwqngsrrblhx.supabase.co/")).toBe("jtuokbexjwqngsrrblhx");
+    expect(supabaseRefFrom("http://127.0.0.1:54321")).toBeNull();
+    expect(supabaseRefFrom(undefined)).toBeNull();
+  });
+
+  it("APP_ENV — лише коротке слово, інакше «unset» (довільний текст у health не потрапляє)", () => {
+    expect(appEnvFrom("staging")).toBe("staging");
+    expect(appEnvFrom(" staging ")).toBe("staging");
+    expect(appEnvFrom(undefined)).toBe("unset");
+    expect(appEnvFrom("")).toBe("unset");
+    expect(appEnvFrom("Staging; secret=1")).toBe("unset");
   });
 });
