@@ -21,6 +21,8 @@ const UNAVAILABLE = "The assistant is not available now. Fill in the values your
 
 let users: ReturnType<typeof uatUsers>;
 let runUrl = "";
+/** Повне екранування рядка для RegExp (CodeQL js/incomplete-sanitization). */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const pages: Page[] = [];
 
 async function pageAs(browser: Browser, role: keyof typeof STATE): Promise<Page> {
@@ -103,7 +105,7 @@ test.describe("менеджер запуску A", () => {
           // Кадр «Тоді» знімає видиму частину сторінки — запис має бути в кадрі для агента й PM.
           await record.scrollIntoViewIfNeeded();
           await expect(record.getByTestId("doc-record-confirmed")).toHaveText(
-            new RegExp(`^Confirmed by ${users["uat-manager"].replace(/[.+]/g, "\\$&")}, \\d{2} [A-Z][a-z]{2} \\d{4}, \\d{2}:\\d{2}$`),
+            new RegExp(`^Confirmed by ${escapeRegExp(users["uat-manager"])}, \\d{2} [A-Z][a-z]{2} \\d{4}, \\d{2}:\\d{2}$`),
           );
         },
       );
