@@ -9,6 +9,7 @@
 import { revalidatePath } from "next/cache";
 import { MAX_TEXT_LENGTH, MESSAGES, savedValuesFrom, toProposal, type Proposal } from "@/lib/ai/doc-values";
 import { proposeDraft } from "@/lib/ai/draft";
+import { PRODUCT_MODELS } from "@/lib/ai/models";
 import { productModel } from "@/lib/ai/openrouter";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,7 +42,10 @@ export async function requestDocValues(_prev: RequestState, formData: FormData):
 
   const model = productModel();
   if (!model) return { kind: "unavailable", message: MESSAGES.unavailable };
-  const result = await proposeDraft({ text: text.slice(0, MAX_TEXT_LENGTH) }, model);
+  const result = await proposeDraft({ text: text.slice(0, MAX_TEXT_LENGTH) }, model, {
+    // WS11: рядок llm.call у журналі Vercel — модель, затримка, токени, стан; без тексту документа.
+    log: { requestId: crypto.randomUUID(), route: "/runs/[id]", primaryModel: PRODUCT_MODELS[0] },
+  });
   // Ліміт, таймаут, відповідь не за схемою, помилка постачальника — помічник недоступний, форма працює вручну.
   return result.ok ? toProposal(result.draft) : { kind: "unavailable", message: MESSAGES.unavailable };
 }
