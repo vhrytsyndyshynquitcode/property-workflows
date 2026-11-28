@@ -29,6 +29,19 @@ updates:
     ignore:
       - dependency-name: supabase
         update-types: ["version-update:semver-major"]
+      # @vitest/eslint-plugin 1.6.28 (patch!) вимагає typescript >=6, а в нас 5.9 і typescript-eslint 8 (<6.1):
+      # Vercel (npm install) падає з ERESOLVE, хоча CI (npm ci) зелений. PR #62 → виправлення chore/deps-next-16-4-6,
+      # 29.11.2026. Прибрати разом із переходом на TypeScript 6 окремим PR (з ADR — AGENTS.md).
+      - dependency-name: "@vitest/eslint-plugin"
+        versions: [">=1.6.28"]
+      # TypeScript 7, ESLint 10 і @types/node 26 шаблон курсу не перевіряв (AGENTS.md «не оновлювати без ADR»),
+      # а runtime — Node 24. Мажорні оновлення — лише окремим рішенням.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
