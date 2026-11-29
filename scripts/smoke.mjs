@@ -20,7 +20,11 @@
 //   - x-vercel-set-bypass-cookie НЕ надсилаємо: він потрібен браузеру для наступних запитів і відповідає
 //     редіректом із Set-Cookie, а smoke з redirect:"manual" тоді побачив би 3xx замість сторінки.
 //   - SMOKE_TARGET=deploy (ставить workflow для preview і staging) змінює лише підказки в повідомленнях про збій.
+//   - (postmortem 2026-11-29) EXPECT_SUPABASE_REF задано → supabaseRef з /api/health має з ним збігатися.
+import { supabaseRefMismatch } from "./lib/smoke-ref.mjs";
+
 const [rawBase = process.env.PROD_URL ?? "", expectSha = ""] = process.argv.slice(2);
+const expectRef = (process.env.EXPECT_SUPABASE_REF ?? "").trim();
 // client_payload.url від Vercel може прийти хостом без схеми — додаємо https://.
 const base = (/^https?:\/\//.test(rawBase) ? rawBase : rawBase ? `https://${rawBase}` : "").replace(/\/+$/, "");
 const bypass = (process.env.VERCEL_AUTOMATION_BYPASS_SECRET ?? "").trim();
@@ -98,6 +102,10 @@ async function main() {
       `"/api/health": HTTP ${health.status}, db=${health.db ?? "?"}${health.reason ? ` (${health.reason})` : ""} — Supabase недоступний чи NEXT_PUBLIC_SUPABASE_URL у Vercel не той?`,
     );
   }
+  const refFail = health && health.status !== 404 && !(health.status >= 300 && health.status < 400)
+    ? supabaseRefMismatch(health, expectRef, target === "deploy" ? "preview і staging" : "проду")
+    : null;
+  if (refFail) fail.push(refFail);
   if (expectSha && health?.sha === "local") {
     fail.push(`"/api/health": sha=local — у Vercel увімкніть Settings → Environment Variables → «Automatically expose System Environment Variables» і зробіть Redeploy`);
   } else if (expectSha && health?.sha && health.sha !== expectSha) {
