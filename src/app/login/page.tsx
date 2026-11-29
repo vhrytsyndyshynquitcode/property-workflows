@@ -43,13 +43,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <AppShell className="max-w-6xl items-center justify-center">
-      <div className="relative grid w-full gap-8 overflow-hidden rounded-3xl bg-linear-to-br from-status-draft/70 via-background to-primary/10 px-6 pt-6 ring-1 ring-border sm:px-10 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_minmax(0,22rem)] lg:items-center lg:gap-6">
+      <div className="relative grid w-full gap-8 overflow-hidden rounded-3xl bg-linear-to-br from-status-draft/70 via-background to-primary/10 px-6 pt-6 ring-1 ring-border sm:px-10 sm:pt-10 lg:grid-cols-12 lg:items-center lg:gap-6">
         {/* Талісман — у центрі композиції (на телефоні — першим, над формою), між розповіддю й формою входу. */}
-        <div className="order-first mx-auto flex w-44 flex-col items-center sm:w-56 lg:order-none lg:col-start-2 lg:row-start-1 lg:w-full">
+        <div className="order-first mx-auto flex w-44 flex-col items-center sm:w-56 lg:order-none lg:col-span-3 lg:col-start-6 lg:row-start-1 lg:w-full">
           <MochiPuff hero />
         </div>
 
-        <div className="order-1 flex flex-col gap-5 text-center lg:order-none lg:col-start-1 lg:row-start-1 lg:text-left">
+        <div className="order-1 flex flex-col gap-5 text-center lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:text-left">
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium tracking-wide text-primary uppercase">Move-ins · Repairs · Move-outs</p>
             <p className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -90,7 +90,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
         </div>
 
-        <Card className="w-full shadow-md lg:col-start-3 lg:row-start-1">
+        <Card className="w-full shadow-md lg:col-span-4 lg:col-start-9 lg:row-start-1">
           <CardHeader>
             <CardTitle>
               <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
@@ -127,7 +127,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </CardContent>
         </Card>
 
-        <ol className="order-2 grid gap-4 text-sm sm:grid-cols-3 lg:order-none lg:col-span-3">
+        <ol className="order-2 grid gap-4 text-sm sm:grid-cols-3 lg:order-none lg:col-span-12">
           {STEPS.map((step, i) => (
             <li key={step.title} className="flex gap-3">
               <span
@@ -143,7 +143,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </li>
           ))}
         </ol>
-        <PropertySkyline className="order-3 lg:order-none lg:col-span-3" />
+        <PropertySkyline className="order-3 lg:order-none lg:col-span-12" />
       </div>
     </AppShell>
   );

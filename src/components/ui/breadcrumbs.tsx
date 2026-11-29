@@ -21,12 +21,12 @@ function Breadcrumbs({
               {item.href && !last ? (
                 <Link
                   href={item.href}
-                  className="max-w-[16rem] truncate rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="max-w-64 truncate rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined} className="max-w-[16rem] truncate text-foreground">
+                <span aria-current={last ? "page" : undefined} className="max-w-64 truncate text-foreground">
                   {item.label}
                 </span>
               )}
