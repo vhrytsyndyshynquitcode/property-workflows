@@ -1,6 +1,8 @@
 import { navFor } from "@/components/app/app-nav";
 import { NotEnoughRights, RUNS_BACK } from "@/components/app/not-enough-rights";
 import { SignOutButton } from "@/components/app/sign-out-button";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell, PageHeader } from "@/components/ui/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { adminPageAccess, TEMPLATE_MESSAGES, versionListRows } from "@/lib/templates/domain";
@@ -35,29 +37,36 @@ export default async function VersionsPage({ params }: PageProps<"/templates/[id
 
   return (
     <AppShell nav={navFor(role)} actions={<SignOutButton />}>
+      {template ? (
+        <Breadcrumbs
+          items={[{ label: "Templates", href: "/templates" }, { label: template.name, href: `/templates/${id}` }, { label: "Versions" }]}
+        />
+      ) : null}
       <PageHeader title="Versions" description={template?.name} />
       {rows.length > 0 ? (
+        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Version</TableHead>
-              <TableHead>Saved</TableHead>
-              <TableHead>By</TableHead>
+              <TableHead className="text-xs tracking-wide text-muted-foreground uppercase first:pl-4">Version</TableHead>
+              <TableHead className="text-xs tracking-wide text-muted-foreground uppercase first:pl-4">Saved</TableHead>
+              <TableHead className="text-xs tracking-wide text-muted-foreground uppercase first:pl-4">By</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.number} data-testid="version-row">
-                <TableCell className="tabular-nums">{r.number}</TableCell>
+                <TableCell className="pl-4 tabular-nums">{r.number}</TableCell>
                 <TableCell className="tabular-nums">{r.savedAt}</TableCell>
                 <TableCell>{r.author}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+        </div>
       ) : (
         // AC-EDITOR-18: шаблон ще не збережено як версію.
-        <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">{TEMPLATE_MESSAGES.noVersions}</p>
+        <EmptyState message={TEMPLATE_MESSAGES.noVersions} />
       )}
     </AppShell>
   );

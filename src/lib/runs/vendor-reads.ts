@@ -47,7 +47,7 @@ export async function loadRunPage(supabase: Client, runId: string, userId: strin
   const { data } = await supabase
     .from("runs")
     .select(
-      "id, case_name, template_name, status, run_manager_id, template_version:template_versions(number), run_tasks(id, name, section_name, is_required, position, assignee_id, status)",
+      "id, case_name, template_name, status, run_manager_id, created_at, template_version:template_versions(number), run_tasks(id, name, section_name, is_required, position, assignee_id, status)",
     )
     .eq("id", runId)
     .maybeSingle();
@@ -70,6 +70,8 @@ export async function loadVendorRun(supabase: Client, runId: string, userId: str
     template_name: "",
     status: found.status,
     run_manager_id: "",
+    // Дату запуску вендору не показуємо (vendor_runs() її не віддає для сторінки запуску).
+    created_at: "",
     template_version: null,
     run_tasks: tasks.data.map((t) => ({ ...t, assignee_id: userId })),
   };
