@@ -1,0 +1,119 @@
+# БОНУС WS11: асистент чергового лише на читання. Коли smoke завершився червоним, модель читає журнал червоного кроку
+# і runbook і пише ЧЕРНЕТКУ розбору в issue з міткою «чернетка агента, не перевірено».
+# Основа — materials/ops-kit/bonus/oncall-assistant.yml курсу; замість claude-code-action (потрібен платний
+# ANTHROPIC_API_KEY чи токен підписки) — безкоштовна модель OpenRouter через scripts/oncall-draft.mjs.
+# Межі: у моделі НЕМАЄ інструментів (ні shell, ні файлів, ні мережі) — вона отримує лише текст і повертає текст.
+# Job triage має лише читання; issue створює окремий job publish з тексту, який повернула модель.
+# Секрет (лише назва): OPENROUTER_ONCALL_API_KEY — окремий ключ OpenRouter для CI (не прод-ключ); секретів проду тут немає.
+# Вартість: безкоштовні моделі `:free` — $0; ліміт OpenRouter для них — 50 запитів на добу на акаунт (20/хв);
+# один червоний smoke = 1–3 запити (ланцюжок резервних моделей). Дублікати для того самого коміту пропускаються.
+name: oncall-assistant
+
+on:
+  workflow_run:
+    workflows: [smoke]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oncall-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      LABEL: "чернетка агента, не перевірено"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            docs/runbook.md
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Чи є ключ моделі і чи немає вже чернетки для цього коміту
+        id: check
+        env:
+          HAS_KEY: ${{ secrets.OPENROUTER_ONCALL_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::warning title=oncall::Немає OPENROUTER_ONCALL_API_KEY — асистента пропущено."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --label "$LABEL" --search "${HEAD_SHA:0:7} in:title" --json number --jq 'length' 2>/dev/null || echo 0)
+          if [ "${n:-0}" != "0" ]; then
+            echo "Для коміту ${HEAD_SHA:0:7} уже є відкрита чернетка — пропускаємо."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Журнал червоного прогону — у файл (дані, не інструкції)
+        if: steps.check.outputs.skip == 'false'
+        run: |
+          mkdir -p incident
+          gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --log-failed 2>/dev/null | tail -n 300 | cut -c1-400 > incident/smoke-failed.log || true
+          gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json event,headBranch,headSha,jobs,createdAt,url > incident/run.json 2>/dev/null || true
+          wc -l incident/smoke-failed.log
+      - name: Модель пише чернетку розбору (без інструментів)
+        if: steps.check.outputs.skip == 'false'
+        env:
+          OPENROUTER_ONCALL_API_KEY: ${{ secrets.OPENROUTER_ONCALL_API_KEY }}
+        run: node scripts/oncall-draft.mjs
+      - name: Чернетка — артефакт для job publish
+        if: steps.check.outputs.skip == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oncall-draft
+          path: incident/draft.json
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    # Окремий job без моделі: лише він має право створити issue, і лише з тексту, який повернула модель.
+    needs: triage
+    if: needs.triage.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      LABEL: "чернетка агента, не перевірено"
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: oncall-draft
+      - name: Issue з чернеткою
+        run: |
+          set -euo pipefail
+          title=$(jq -r '.title' draft.json | tr -d '\r\n' | cut -c1-80)
+          {
+            echo "> **Чернетка агента, не перевірено.** Модель лише читала журнал червоного smoke і runbook, без інструментів."
+            echo "> Рішення й будь-які зміни — за людиною (runbook, розділ «Червоний smoke»). Червоний прогін: $RUN_URL"
+            echo
+            jq -r '.body' draft.json
+            echo
+            echo "---"
+            jq -r '"Модель: \(.meta.model) · \(.meta.ms) мс · токени: \(.meta.inputTokens) → \(.meta.outputTokens) · OpenRouter :free, $0"' draft.json
+          } > "$RUNNER_TEMP/draft.md"
+          gh label create "$LABEL" -R "$GITHUB_REPOSITORY" --color FBCA04 \
+            --description "Створено асистентом чергового; людина ще не перевірила" --force
+          gh issue create -R "$GITHUB_REPOSITORY" --title "[чернетка агента] smoke ${HEAD_SHA:0:7}: $title" \
+            --label "$LABEL" --body-file "$RUNNER_TEMP/draft.md"
