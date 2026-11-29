@@ -7,7 +7,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { buildMessages, parseDraft } from "./lib/oncall.mjs";
 
-const MODELS = (process.env.ONCALL_MODELS ?? "google/gemma-4-31b-it:free,nvidia/nemotron-3.5-super-vl:free,google/gemma-4-26b-a4b-it:free")
+// Безкоштовні моделі на 29.11.2026 (GET /api/v1/models, :free). Gemma часто віддає 429 від постачальника — тому ланцюжок довгий.
+const MODELS = (
+  process.env.ONCALL_MODELS ??
+  "google/gemma-4-31b-it:free,nvidia/nemotron-3.5-super-vl:free,baidu/ernie-5.5-flash-preview:free,nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-26b-a4b-it:free"
+)
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
@@ -28,7 +32,15 @@ if (!key) {
       const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-title": "property-workflows on-call (WS11)" },
-        body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: 1800, response_format: { type: "json_object" } }),
+        // reasoning.exclude: «міркування» моделі не потрапляють у content і не з'їдають відповідь; max_tokens — із запасом.
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.2,
+          max_tokens: 4000,
+          response_format: { type: "json_object" },
+          reasoning: { effort: "low", exclude: true },
+        }),
         signal: AbortSignal.timeout(90_000),
       });
       if (!r.ok) {
@@ -42,7 +54,9 @@ if (!key) {
         usage = j?.usage ?? null;
         break;
       }
-      console.log(`Модель ${model}: відповідь не схожа на {title, body}`);
+      // Лише форма відповіді, без її тексту: finish_reason і довжина.
+      const choice = j?.choices?.[0];
+      console.log(`Модель ${model}: відповідь не схожа на {title, body} (finish_reason=${choice?.finish_reason ?? "?"}, content=${String(choice?.message?.content ?? "").length} симв.)`);
     } catch (e) {
       console.log(`Модель ${model}: ${e?.name ?? "помилка"}`); // без тексту помилки: там може бути адреса запиту
     }
