@@ -64,6 +64,8 @@ jobs:
     timeout-minutes: 6
     env:
       PROD_URL: ${{ vars.PROD_URL }}
+      # Postmortem 2026-11-29: прод має ходити саме в прод-базу (ref — не секрет).
+      EXPECT_SUPABASE_REF: ${{ vars.SUPABASE_PROD_REF }}
       # Очікуваний коміт: щойно розгорнутий (status / repository_dispatch) або HEAD main (schedule, ручний запуск з main).
       EXPECT_SHA: ${{ github.event.client_payload.git.sha || github.event.sha || github.sha }}
       # Прод не за захистом (Standard Protection), але заголовок не шкодить, якщо колись увімкнуть All Deployments.
@@ -125,6 +127,8 @@ jobs:
       DEPLOY_ENV: ${{ github.event.client_payload.environment || 'manual' }}
       DEPLOY_BRANCH: ${{ github.event.client_payload.git.ref || '' }}
       SMOKE_TARGET: deploy
+      # Postmortem 2026-11-29: preview і staging мають ходити саме в базу staging (ref — не секрет).
+      EXPECT_SUPABASE_REF: ${{ vars.SUPABASE_STAGING_REF }}
       # Значення — лише з GitHub Secrets; скрипт додає заголовок x-vercel-protection-bypass і не друкує секрет.
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
