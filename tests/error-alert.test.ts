@@ -1,6 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { errorAlertText, resetErrorAlertPause, sendErrorAlert, stackFrames } from "@/lib/error-alert";
 import { GET } from "@/app/api/debug/error/route";
+
+// Сесія й роль для маршруту навмисної помилки: роль — з profiles.role після getClaims().
+const session = { claims: null as null | { sub: string }, role: null as null | string };
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getClaims: async () => ({ data: session.claims ? { claims: session.claims } : null }) },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: session.role ? { role: session.role } : null }) }) }) }),
+  }),
+}));
 
 // WS11, трек B: трекер помилок сервера (onRequestError → Telegram). Технічна перевірка, не AC (назви без AC ID).
 
@@ -76,16 +85,29 @@ describe("трекер помилок сервера", () => {
 });
 
 describe("маршрут навмисної помилки", () => {
-  it("поза staging — 404 і нічого не кидає", async () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const as = (role: string | null) => {
+    session.claims = role ? { sub: "user-1" } : null;
+    session.role = role;
+  };
+
+  it("поза staging — 404 навіть для адміністратора", async () => {
     vi.stubEnv("APP_ENV", "");
-    const res = await GET();
-    expect(res.status).toBe(404);
-    vi.unstubAllEnvs();
+    as("admin");
+    expect((await GET()).status).toBe(404);
   });
 
-  it("на staging кидає помилку (її ловить onRequestError)", async () => {
+  it("на staging без входу, для менеджера чи вендора — 404, нічого не кидає", async () => {
     vi.stubEnv("APP_ENV", "staging");
+    for (const role of [null, "manager", "vendor"]) {
+      as(role);
+      expect((await GET()).status).toBe(404);
+    }
+  });
+
+  it("на staging адміністратор отримує помилку (її ловить onRequestError)", async () => {
+    vi.stubEnv("APP_ENV", "staging");
+    as("admin");
     await expect(GET()).rejects.toThrow("Deliberate staging error");
-    vi.unstubAllEnvs();
   });
 });
