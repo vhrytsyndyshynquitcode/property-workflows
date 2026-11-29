@@ -7,9 +7,15 @@ describe("run page view", () => {
 
   it("says how long ago the run was launched", () => {
     expect(launchedAgo("2026-11-30T08:00:00Z", now)).toBe("today");
-    expect(launchedAgo("2026-11-29T23:00:00Z", now)).toBe("1 day ago");
+    expect(launchedAgo("2026-11-29T20:00:00Z", now)).toBe("1 day ago");
     expect(launchedAgo("2026-11-18T09:00:00Z", now)).toBe("12 days ago");
     expect(launchedAgo("2026-12-01T09:00:00Z", now)).toBe("today");
+  });
+
+  it("counts calendar days in Kyiv, like the launch date next to it", () => {
+    // 22:30 UTC 29.11 — уже 00:30 30.11 у Києві: той самий день, що й 00:30 UTC 30.11.
+    expect(launchedAgo("2026-11-29T22:30:00Z", new Date("2026-11-30T00:30:00Z"))).toBe("today");
+    expect(launchedAgo("2026-11-29T21:30:00Z", new Date("2026-11-29T22:30:00Z"))).toBe("1 day ago");
   });
 
   it("lists only required tasks still to do as what is left", () => {

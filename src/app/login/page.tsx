@@ -19,7 +19,7 @@ const ERRORS: Record<string, string> = {
 
 // Що робить застосунок — три кроки мовою агенції, без маркетингу («Вигляд і тон» PM: спокійно й по-діловому).
 const STEPS = [
-  { title: "Pick a template", text: "Tenant move-in, repair, move-out — the same steps every time." },
+  { title: "Pick a template", text: "Move-ins, repairs, move-outs — the same steps every time." },
   { title: "Assign the tasks", text: "To managers, administrators and vendors, by email." },
   { title: "Track each case", text: "See what is done and what is left for every apartment." },
 ];
@@ -67,7 +67,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <div className="flex items-center justify-between gap-3">
               <span className="flex flex-col">
                 <span className="font-medium">Apartment 12, move-in</span>
-                <span className="text-muted-foreground">Tenant move-in</span>
+                <span className="text-muted-foreground">Move-in checklist</span>
               </span>
               <StatusBadge tone="progress">in progress</StatusBadge>
             </div>

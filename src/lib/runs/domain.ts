@@ -252,10 +252,15 @@ export function groupBySection<T extends { sectionName: string }>(tasks: readonl
 
 // ── Подання сторінки запуску (не AC PM, а зручність: вік запуску, що лишилось, текст для листа) ─────────────────
 
-/** «today», «1 day ago», «12 days ago» — скільки днів минуло від запуску (за добами UTC, без годин). */
+/** Календарна дата в Києві як номер доби — той самий пояс, що й у formatVersionDate (дата запуску поруч). */
+function kyivDayNumber(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  return Math.floor(Date.parse(`${parts}T00:00:00Z`) / 86_400_000);
+}
+
+/** «today», «1 day ago», «12 days ago» — скільки календарних днів за Києвом минуло від запуску. */
 export function launchedAgo(iso: string, now: Date = new Date()): string {
-  const day = 86_400_000;
-  const days = Math.max(0, Math.floor(now.getTime() / day) - Math.floor(new Date(iso).getTime() / day));
+  const days = Math.max(0, kyivDayNumber(now) - kyivDayNumber(new Date(iso)));
   if (days === 0) return "today";
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }

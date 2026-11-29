@@ -67,7 +67,7 @@ function AppShell({
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
       <SkipLink />
-      <aside className="sticky top-0 z-10 print:hidden border-b border-border bg-card/85 backdrop-blur supports-[backdrop-filter]:bg-card/70 md:h-svh md:w-60 md:shrink-0 md:border-r md:border-b-0">
+      <aside className="sticky top-0 z-10 print:hidden border-b border-border bg-card/85 backdrop-blur supports-[backdrop-filter]:bg-card/70 md:h-svh md:w-60 md:shrink-0 md:overflow-x-hidden md:border-r md:border-b-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:h-full md:flex-col md:flex-nowrap md:items-stretch md:justify-start md:gap-6 md:px-3 md:py-5">
           <Link href="/" className={cn(BRAND_CLASS, "md:px-2 md:text-base")}>
             <BrandMark />

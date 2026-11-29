@@ -22,11 +22,12 @@ export async function SignOutButton() {
   const profile = await currentProfile();
   const showEmail = profile?.role !== "vendor" && Boolean(profile?.email);
   return (
-    <div className="flex items-center gap-3 md:flex-col md:items-stretch md:gap-3 md:rounded-xl md:bg-background md:p-3 md:ring-1 md:ring-border">
+    // min-w-0 + overflow-hidden: довгий email не розсуває блок за межі бічної панелі (інакше він перекривав кнопки сторінки).
+    <div className="flex min-w-0 items-center gap-3 md:w-full md:flex-col md:items-stretch md:gap-3 md:overflow-hidden md:rounded-xl md:bg-background md:p-3 md:ring-1 md:ring-border">
       {profile?.role ? (
         <div className="hidden min-w-0 items-center gap-2.5 md:flex">
           <Avatar label={showEmail ? (profile.email ?? profile.role) : profile.role} className="size-8 text-sm" />
-          <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             {showEmail ? <span className="truncate text-sm font-medium text-foreground">{profile.email}</span> : null}
             <Badge variant="secondary" className="capitalize">
               {profile.role}
