@@ -4,6 +4,8 @@ import { NotEnoughRights, RUNS_BACK } from "@/components/app/not-enough-rights";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { AppShell, PageHeader } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -58,20 +60,33 @@ export default async function TemplatePage({ params }: PageProps<"/templates/[id
 
   return (
     <AppShell nav={navFor(role)} actions={<SignOutButton />}>
+      <Breadcrumbs items={[{ label: "Templates", href: "/templates" }, { label: template.name }]} />
       <PageHeader
         title={template.name}
         description={template.current_version ? `Version ${template.current_version.number}` : "No saved version yet"}
         actions={
-          isAdmin ? (
-            <div className="flex gap-2">
+          // Швидка дія «Launch»: збережену версію запускають прямо звідси, з уже вибраним шаблоном (AC-EDITOR-06).
+          // Основна (primary) дія — одна: менеджерові — запуск, адміністраторові — редагування.
+          <div className="flex flex-wrap gap-2">
+            {isAdmin ? (
               <Link href={`/templates/${template.id}/edit`} className={buttonVariants()}>
                 Edit
               </Link>
+            ) : null}
+            {template.current_version_id ? (
+              <Link
+                href={`/runs/new?template=${template.id}`}
+                className={buttonVariants({ variant: isAdmin ? "outline" : "default" })}
+              >
+                Launch
+              </Link>
+            ) : null}
+            {isAdmin ? (
               <Link href={`/templates/${template.id}/versions`} className={buttonVariants({ variant: "outline" })}>
                 Versions
               </Link>
-            </div>
-          ) : null
+            ) : null}
+          </div>
         }
       />
       {role && showUnpublishedNotice(role, template.has_unpublished_changes) ? (
@@ -80,12 +95,19 @@ export default async function TemplatePage({ params }: PageProps<"/templates/[id
       {groupBySection(ordered).map((group) => (
         <Card key={group.section}>
           <CardContent className="flex flex-col gap-2">
-            <h2 className="text-base font-semibold">{group.section}</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h2 className="text-base font-semibold">{group.section}</h2>
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {group.tasks.length} {group.tasks.length === 1 ? "task" : "tasks"}
+              </span>
+            </div>
             <ul className="flex flex-col divide-y divide-border">
               {group.tasks.map((task) => (
-                <li key={task.id} className="flex items-center justify-between gap-3 py-2 text-sm" data-testid="version-task">
+                <li key={task.id} className="flex items-center justify-between gap-3 py-2.5 text-sm" data-testid="version-task">
                   <span>{task.name}</span>
-                  <span className="text-muted-foreground">{task.is_required ? "required" : "optional"}</span>
+                  <Badge variant="outline" className="font-normal text-muted-foreground">
+                    {task.is_required ? "required" : "optional"}
+                  </Badge>
                 </li>
               ))}
             </ul>

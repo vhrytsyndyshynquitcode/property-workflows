@@ -21,12 +21,13 @@ function StatusBadge({
       data-slot="status-badge"
       data-tone={t}
       className={cn(
-        "inline-flex h-6 w-fit items-center rounded-md px-2 text-xs font-medium whitespace-nowrap",
+        "inline-flex h-6 w-fit items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
         tone[t],
         className
       )}
       {...props}
     >
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
       {children}
     </span>
   )

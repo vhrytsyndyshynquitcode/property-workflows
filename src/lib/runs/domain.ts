@@ -249,3 +249,44 @@ export function groupBySection<T extends { sectionName: string }>(tasks: readonl
   }
   return groups;
 }
+
+// ── Подання сторінки запуску (не AC PM, а зручність: вік запуску, що лишилось, текст для листа) ─────────────────
+
+/** Календарна дата в Києві як номер доби — той самий пояс, що й у formatVersionDate (дата запуску поруч). */
+function kyivDayNumber(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  return Math.floor(Date.parse(`${parts}T00:00:00Z`) / 86_400_000);
+}
+
+/** «today», «1 day ago», «12 days ago» — скільки календарних днів за Києвом минуло від запуску. */
+export function launchedAgo(iso: string, now: Date = new Date()): string {
+  const days = Math.max(0, kyivDayNumber(now) - kyivDayNumber(new Date(iso)));
+  if (days === 0) return "today";
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}
+
+/** Що лишилось до «completed»: обов'язкові задачі «to do» (необов'язкові завершення не блокують — AC-TASK-04). */
+export function openRequiredTasks<T extends { is_required: boolean; status: TaskStatus }>(tasks: readonly T[]): T[] {
+  return tasks.filter((t) => t.is_required && t.status === "to_do");
+}
+
+/** Стан випадку простим текстом для «Copy summary»: назва, статус і прогрес, далі задачі за розділами. */
+export function runSummaryText(input: {
+  caseName: string;
+  status: RunStatus;
+  templateLine: string;
+  sections: readonly { section: string; tasks: readonly { name: string; status: TaskStatus; isRequired: boolean; assignee: string }[] }[];
+}): string {
+  const all = input.sections.flatMap((s) => s.tasks);
+  const lines = [
+    `${input.caseName} — ${RUN_STATUS_LABEL[input.status]}, ${progressLabel(all)}`,
+    input.templateLine,
+  ];
+  for (const s of input.sections) {
+    lines.push("", `${s.section} (${s.tasks.filter((t) => t.status === "done").length}/${s.tasks.length})`);
+    for (const t of s.tasks) {
+      lines.push(`[${t.status === "done" ? "x" : " "}] ${t.name} — ${requiredLabel(t.isRequired)}, ${t.assignee}`);
+    }
+  }
+  return lines.join("\n");
+}

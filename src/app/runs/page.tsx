@@ -1,21 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { navFor } from "@/components/app/app-nav";
+import { RunsTable, runsFilterFor, runsSummary, runsTableItems } from "@/components/app/runs-table";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell, PageHeader } from "@/components/ui/page";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  messageFor,
-  RUN_STATUS_TONE,
-  runListRows,
-  runsListViewFor,
-  yourTasksLabel,
-  type RunStatus,
-  type TaskStatus,
-} from "@/lib/runs/domain";
+import { messageFor, runsListViewFor } from "@/lib/runs/domain";
 import type { Role } from "@/lib/templates/domain";
 import { loadRunsList } from "@/lib/runs/vendor-reads";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +18,7 @@ import { createClient } from "@/lib/supabase/server";
 // з функцій vendor_runs() і vendor_tasks(), які самі віддають лише ці колонки (база, а не сторінка, ховає шаблон і
 // менеджера); без «Launch a template»; без задач — «No tasks assigned to you yet.».
 export default async function RunsPage({ searchParams }: PageProps<"/runs">) {
-  const { error } = await searchParams;
+  const { error, status } = await searchParams;
   const message = messageFor(error);
 
   const supabase = await createClient();
@@ -39,32 +31,17 @@ export default async function RunsPage({ searchParams }: PageProps<"/runs">) {
 
   // Вендор таблиць runs і run_tasks не читає (RLS їх закриває, ADR 0008): лише функції з білим списком колонок.
   const runs = await loadRunsList(supabase, userId, isVendor);
-
-  const rows = runListRows(
-    (runs ?? []).map((r) => ({
-      id: r.id,
-      caseName: r.case_name,
-      templateName: r.template_name,
-      status: r.status as RunStatus,
-      createdAt: r.created_at,
-      tasks: r.run_tasks.map((t) => ({ status: t.status as TaskStatus })),
-    })),
-  );
-  const yourTasks = new Map(
-    (runs ?? []).map((r) => [
-      r.id,
-      yourTasksLabel(r.run_tasks.map((t) => ({ assigneeId: t.assignee_id, status: t.status as TaskStatus })), userId),
-    ]),
-  );
-  const view = runsListViewFor(role, rows.length);
-  const statusOf = new Map((runs ?? []).map((r) => [r.id, r.status as RunStatus]));
+  const items = runsTableItems(runs ?? [], userId, isVendor);
+  const view = runsListViewFor(role, items.length);
+  const canLaunch = view.kind === "table" && !isVendor;
 
   return (
     <AppShell nav={navFor(role)} actions={<SignOutButton />}>
       <PageHeader
         title="Runs"
+        description={runsSummary(items)}
         actions={
-          view.kind === "table" && !isVendor ? (
+          canLaunch ? (
             <Link href="/runs/new" className={buttonVariants()}>
               Launch a template
             </Link>
@@ -77,44 +54,18 @@ export default async function RunsPage({ searchParams }: PageProps<"/runs">) {
         </Alert>
       ) : null}
       {view.kind === "table" ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Case</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>{isVendor ? "Your tasks" : "Progress"}</TableHead>
-              {isVendor ? null : <TableHead className="hidden sm:table-cell">Template</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id} data-testid="run-row">
-                <TableCell>
-                  <Link href={`/runs/${row.id}`} className="text-primary underline-offset-4 hover:underline">
-                    {row.caseName}
-                  </Link>
-                  {isVendor ? null : <span className="block text-muted-foreground sm:hidden">{row.templateName}</span>}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge tone={RUN_STATUS_TONE[statusOf.get(row.id) ?? "in_progress"]}>{row.status}</StatusBadge>
-                </TableCell>
-                <TableCell data-testid="run-progress" className="tabular-nums">
-                  {isVendor ? yourTasks.get(row.id) : row.progress}
-                </TableCell>
-                {isVendor ? null : <TableCell className="hidden sm:table-cell">{row.templateName}</TableCell>}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <RunsTable items={items} filter={runsFilterFor(status)} isVendor={isVendor} />
       ) : (
-        <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-card p-6">
-          <p className="text-sm text-muted-foreground">{view.message}</p>
-          {"actionHref" in view ? (
-            <Link href={view.actionHref} className={buttonVariants()}>
-              {view.actionLabel}
-            </Link>
-          ) : null}
-        </div>
+        <EmptyState
+          message={view.message}
+          action={
+            "actionHref" in view ? (
+              <Link href={view.actionHref} className={buttonVariants()}>
+                {view.actionLabel}
+              </Link>
+            ) : null
+          }
+        />
       )}
     </AppShell>
   );

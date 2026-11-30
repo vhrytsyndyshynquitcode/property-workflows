@@ -4,6 +4,7 @@ import { NotEnoughRights, RUNS_BACK } from "@/components/app/not-enough-rights";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell, PageHeader } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -51,23 +52,27 @@ export default async function TemplatesPage({ searchParams }: PageProps<"/templa
         </Alert>
       ) : null}
       {templates && templates.length > 0 ? (
+        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Template</TableHead>
-              <TableHead>Current version</TableHead>
-              {isAdmin ? <TableHead>Changes</TableHead> : null}
+              <TableHead className="text-xs tracking-wide text-muted-foreground uppercase first:pl-4">Template</TableHead>
+              <TableHead className="text-xs tracking-wide text-muted-foreground uppercase first:pl-4">Current version</TableHead>
+              {isAdmin ? <TableHead className="text-xs tracking-wide text-muted-foreground uppercase first:pl-4">Changes</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {templates.map((t) => (
               <TableRow key={t.id} data-testid="template-row">
-                <TableCell>
-                  <Link href={`/templates/${t.id}`} className="text-primary underline-offset-4 hover:underline">
+                <TableCell className="py-3 pl-4">
+                  <Link
+                    href={`/templates/${t.id}`}
+                    className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
                     {t.name}
                   </Link>
                 </TableCell>
-                <TableCell className="tabular-nums">{t.current_version ? t.current_version.number : "—"}</TableCell>
+                <TableCell className="pl-4 tabular-nums">{t.current_version ? t.current_version.number : "—"}</TableCell>
                 {isAdmin ? (
                   <TableCell>
                     {showUnpublishedNotice("admin", t.has_unpublished_changes) ? (
@@ -79,16 +84,19 @@ export default async function TemplatesPage({ searchParams }: PageProps<"/templa
             ))}
           </TableBody>
         </Table>
+        </div>
       ) : (
         // AC-EDITOR-17: порожній список — повідомлення замість порожньої таблиці; адміністратору — і дія.
-        <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-card p-6">
-          <p className="text-sm text-muted-foreground">{empty.message}</p>
-          {empty.actionHref ? (
-            <Link href={empty.actionHref} className={buttonVariants()}>
-              {empty.actionLabel}
-            </Link>
-          ) : null}
-        </div>
+        <EmptyState
+          message={empty.message}
+          action={
+            empty.actionHref ? (
+              <Link href={empty.actionHref} className={buttonVariants()}>
+                {empty.actionLabel}
+              </Link>
+            ) : null
+          }
+        />
       )}
     </AppShell>
   );

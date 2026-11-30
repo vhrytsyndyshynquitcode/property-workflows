@@ -1,23 +1,18 @@
-import { cn } from "cn";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { navFor } from "@/components/app/app-nav";
 import { NotEnoughRights, RUNS_BACK } from "@/components/app/not-enough-rights";
+import { LaunchForm, TemplatePicker } from "@/components/app/launch-form";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell, PageHeader } from "@/components/ui/page";
-import { assigneeOptions, CASE_NAME_MAX, messageFor } from "@/lib/runs/domain";
+import { assigneeOptions, groupBySection, messageFor } from "@/lib/runs/domain";
 import { createClient } from "@/lib/supabase/server";
-import { launchOption, type Role } from "@/lib/templates/domain";
-import { launchRun } from "../actions";
+import type { Role } from "@/lib/templates/domain";
 
 // Запуск шаблону: шаблон → назва випадку → виконавець кожної задачі (AC-RUN-01, AC-RUN-03..11).
 // Виконавець за замовчуванням — менеджер запуску (той, хто запускає); інших показуємо лише за email (AC-RUN-10).
+// Два кроки з номерами (1. Template, 2. Case and assignees), виконавці згруповані за розділами шаблону.
 export default async function NewRunPage({ searchParams }: PageProps<"/runs/new">) {
   const { template, error } = await searchParams;
   const templateId = typeof template === "string" ? template : undefined;
@@ -57,91 +52,35 @@ export default async function NewRunPage({ searchParams }: PageProps<"/runs/new"
     (a, b) =>
       (a.template_sections?.position ?? 0) - (b.template_sections?.position ?? 0) || a.position - b.position,
   );
+  const sections = groupBySection(sortedTasks.map((t) => ({ ...t, sectionName: t.template_sections?.name ?? "" })));
 
   const { data: users } = selected ? await supabase.rpc("list_assignable_users") : { data: null };
   const others = assigneeOptions(users ?? [], claims.sub);
+  // Помилка назви випадку пов'язана з полем (DESIGN.md, розділ 7); інші помилки — лише над кнопкою.
+  const caseNameError = error === "case_name_empty" || error === "case_name_too_long";
 
   return (
     <AppShell nav={navFor(role)} actions={<SignOutButton />}>
       <PageHeader title="Launch a template" description="Pick a template, name the case and assign tasks." />
-      <nav aria-label="Templates" className="flex flex-wrap gap-2">
-        {(templates ?? []).map((t) => {
-          const option = launchOption({ hasVersion: Boolean(t.current_version_id) });
-          if (!option.available) {
-            return (
-              <span
-                key={t.id}
-                aria-disabled="true"
-                data-testid="unavailable-template"
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "pointer-events-none gap-2 opacity-60")}
-              >
-                {t.name}
-                <span className="font-normal text-muted-foreground">{option.note}</span>
-              </span>
-            );
-          }
-          return (
-            <Link
-              key={t.id}
-              href={`/runs/new?template=${t.id}`}
-              aria-current={t.id === selected?.id ? "page" : undefined}
-              // Усі шаблони — outline; вибраний — ще й тло secondary, рамка й текст primary. Самого secondary замало: у
-              // темній темі outline з рамкою виглядав помітнішим за вибраний.
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                t.id === selected?.id &&
-                  "border-primary bg-secondary text-primary hover:bg-secondary hover:text-primary dark:border-primary dark:bg-secondary dark:hover:bg-secondary",
-              )}
-            >
-              {t.name}
-            </Link>
-          );
-        })}
-      </nav>
+      <TemplatePicker templates={templates ?? []} selectedId={selected?.id} />
       {selected ? (
-        <Card>
-          <CardContent>
-            <form action={launchRun} className="flex flex-col gap-5">
-              <input type="hidden" name="templateId" value={selected.id} />
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="caseName">Case name</Label>
-                <Input id="caseName" name="caseName" placeholder="Apartment 12, move-in" maxLength={CASE_NAME_MAX + 50} />
-              </div>
-              <fieldset className="flex flex-col gap-3">
-                <legend className="mb-2 text-sm font-medium">Assignees</legend>
-                {sortedTasks.map((task) => (
-                  <div key={task.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <Label htmlFor={`assignee-${task.id}`} className="font-normal">
-                      {task.name}
-                      <span className="text-muted-foreground">
-                        {" "}
-                        ({task.template_sections?.name} · {task.is_required ? "required" : "optional"})
-                      </span>
-                    </Label>
-                    <NativeSelect id={`assignee-${task.id}`} name={`assignee:${task.id}`} defaultValue="">
-                      <option value="">Me (run manager)</option>
-                      {others.map((u) => (
-                        <option key={u.value} value={u.value}>
-                          {u.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                ))}
-              </fieldset>
-              {message ? (
-                <Alert variant="destructive">
-                  <AlertDescription>{message}</AlertDescription>
-                </Alert>
-              ) : null}
-              <Button type="submit" size="lg" className="self-start">
-                Launch
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <LaunchForm
+          templateId={selected.id}
+          sections={sections}
+          others={others}
+          message={message}
+          caseNameError={caseNameError}
+        />
       ) : (
-        <p className="text-sm text-muted-foreground">Pick a template.</p>
+        <>
+          {/* Шаблон зник або ще не збережений («Pick a template», template_not_found): помилка видна й без форми. */}
+          {message ? (
+            <Alert variant="destructive">
+              <AlertDescription>{message}</AlertDescription>
+            </Alert>
+          ) : null}
+          <EmptyState message="Pick a template." />
+        </>
       )}
     </AppShell>
   );

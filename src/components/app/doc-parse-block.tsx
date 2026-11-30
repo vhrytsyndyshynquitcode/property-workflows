@@ -41,9 +41,15 @@ function DocParseRound({ runId, onDone }: { runId: string; onDone: () => void })
 
   const view = docBlockView(state, pending);
   return (
-    <Card data-testid="doc-parse-block">
+    <Card data-testid="doc-parse-block" className="print:hidden">
       <CardContent className="flex flex-col gap-5">
-        <h2 className="text-base font-semibold">Parse a document</h2>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-base font-semibold">Parse a document</h2>
+          <p className="text-sm text-muted-foreground">
+            Paste a maintenance request or an estimate, or upload a text file. Check the proposed values before you save
+            them.
+          </p>
+        </div>
         <form action={propose} className="flex flex-col gap-3">
           <input type="hidden" name="runId" value={runId} />
           <div className="flex flex-col gap-2">

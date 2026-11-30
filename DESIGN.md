@@ -94,7 +94,7 @@
 | Компонент | Варіанти | Правило |
 |---|---|---|
 | `AppShell`, `PageHeader` (`page.tsx`) | — | кожна сторінка, зокрема вхід і відмови: та сама навігація, ширина й місце для повідомлень (AC-DSYS-02, AC-DSYS-03); робочі сторінки — бічна панель (ADR 0005), спокійне тло `bg-background` без градієнтів і анімацій (ADR 0006) |
-| `NavLinks` | `vertical`, `horizontal` | пункти навігації; поточний розділ — `bg-primary/12 text-primary` і `aria-current="page"` |
+| `NavLinks` | `vertical`, `horizontal` | пункти навігації з іконкою lucide поруч із підписом (іконка без підпису — ніколи); поточний розділ — `bg-primary/12 text-primary` і `aria-current="page"` |
 | `ThemeSelect` | — | вибір «Theme»: System / Light / Dark (AC-DSYS-05, AC-DSYS-06); у макеті кожної сторінки, зокрема на вході; вибір — на пристрої (ADR 0007) |
 | `MochiPuff` | — | талісман: пухнаста 3D-істота (WebGL, three.js), що стежить очима за курсором; наведення — «погладити» хутро, клік — «бупнути»; поки фокус у полі пароля — заплющує очі й не дивиться на курсор; **лише** вхід і 404, на робочих екранах його немає (ADR 0006); three.js вантажиться ліниво; при `prefers-reduced-motion` — один статичний кадр |
 | `Button` | `default`, `secondary`, `outline`, `ghost`, `destructive`, `link` | `default` — одна основна дія на екран; `destructive` — лише з підтвердженням; текст кнопки починається з дієслова |
@@ -103,7 +103,14 @@
 | `NativeSelect` | — | вибір виконавця у формах server actions |
 | `Card` | — | групи вмісту: форма, розділ запуску, профіль |
 | `Table` | — | список запусків; на телефоні другорядна колонка (шаблон) переходить під назву випадку |
-| `StatusBadge` | `todo`, `progress`, `done`, `draft` | статус — завжди слово поруч із кольором (AC-DSYS-01) |
+| `StatusBadge` | `todo`, `progress`, `done`, `draft` | статус — завжди слово поруч із кольором (AC-DSYS-01); пігулка з крапкою `bg-current` перед словом |
+| `FilterTabs` | — | вигляд списку посиланнями зі станом в URL («All · In progress · Completed» з лічильниками), поточний — `aria-current="page"` |
+| `BrandMark`, `Avatar` | — | знак продукту (будинок із галочкою на плитці `bg-primary`) у шапці й бічній панелі; аватар — ініціал на `bg-primary/12`, `aria-hidden`, ім'я чи email завжди поруч текстом |
+| `ProgressBar` | `progress`, `done` | смуга «N з K задач» **поруч** із текстом «N of K done», ніколи замість нього; заповнення — `status-progress-foreground` / `status-done-foreground` на `bg-muted` (той самий тон, що й статус запуску; контраст заповнення до доріжки ≥ 3:1), `role="progressbar"`, без анімації |
+| `Breadcrumbs` | — | шлях над заголовком вкладеної сторінки (запуск, шаблон, версії, редактор, новий шаблон): посилання назад, поточна сторінка — `aria-current="page"`; на сторінках розділів навігації їх немає |
+| `SectionProgress` | — | прогрес запуску за розділами однією смугою: сегмент на розділ, ширина — кількість задач; смуга `aria-hidden`, те саме словами — легенда «Before move-in 2/3» під нею |
+| `PropertySkyline` | — | статична лінійна ілюстрація будинків (`currentColor`, типово `text-primary/35`, `aria-hidden`) — **лише** вхід, як і `MochiPuff` |
+| `EmptyState` | — | порожній список: пунктирна рамка на `bg-card`, текст дослівно з AC і одна дія, якщо вона є |
 | `Badge` | `default`, `secondary`, `outline` | службові позначки, не статуси |
 | `Alert` | `default`, `destructive` | `destructive` — помилка дії; `default` — відмова, підтвердження; текст дослівно з AC |
 | `Dialog`, `Select` | — | для клієнтських сценаріїв наступних зрізів |
@@ -112,7 +119,7 @@
 
 | Стан | Як виглядає | Приклад тексту |
 |---|---|---|
-| Порожній список | рамка `border-border bg-card` + `text-muted-foreground` + дія, без порожньої таблиці | «No runs yet. Launch a template to start one.» + «Launch a template» (AC-DSYS-04) |
+| Порожній список | `EmptyState`: пунктирна рамка `border-border bg-card` + `text-muted-foreground` + дія, без порожньої таблиці | «No runs yet. Launch a template to start one.» + «Launch a template» (AC-DSYS-04) |
 | Помилка дії | `Alert variant="destructive"` над кнопкою; форма лишається | «Enter a case name» (AC-RUN-03), «A template needs at least one required task» (AC-EDITOR-04) |
 | Відмова в доступі | той самий `AppShell`, `Alert` з текстом і посиланням назад, без даних | «Not enough rights» + «Back to templates» (AC-DSYS-02, AC-EDITOR-07) |
 | Не знайдено | той самий `AppShell`, `Alert`, без даних | «Run not found» (AC-TASK-10) |
@@ -121,11 +128,15 @@
 | Незворотна дія | `Alert` з назвою об'єкта, «This cannot be undone», `Button destructive` «Confirm» і `outline` «Cancel» | AC-TASK-04, AC-TASK-16 |
 | Неопубліковані зміни | `StatusBadge tone="draft"` | «Unpublished changes» (AC-EDITOR-01) |
 | Успіх | `Alert` (default) на сторінці, без спливних вікон | «Version 2 saved» |
+| Що лишилось | картка «Left to complete this run»: незакриті обов'язкові задачі з посиланнями на рядки й виконавцем | сторінка запуску, лише «in progress» |
+| Скопійовано | тихе «Copied» у `role="status"` поруч із кнопкою, без toast | «Copy summary» на сторінці запуску |
+| Друк | `print:hidden` на навігації, формах і блоці «Parse a document» | сторінка запуску друкується як звіт |
 | Завантаження | серверний рендер; кнопки форм без анімацій | — |
 
 ## 7. Доступність — мінімум
 
 - `Label` у кожного поля; помилка поля пов'язана з полем (`aria-describedby`), якщо помилка стосується поля.
+- Перший Tab на кожній сторінці — посилання «Skip to content» (видиме лише у фокусі), що минає навігацію до `<main id="main">`.
 - Видимий фокус: `focus-visible:ring-ring/50` і `border-ring` на кожному інтерактивному елементі; Tab проходить форму
   по порядку.
 - Контраст — таблиця в розділі 2.

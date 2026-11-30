@@ -4,6 +4,7 @@ import { NotEnoughRights, RUNS_BACK } from "@/components/app/not-enough-rights";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,6 +79,9 @@ export default async function EditTemplatePage({ params, searchParams }: PagePro
 
   return (
     <AppShell nav={navFor(role)} actions={<SignOutButton />}>
+      <Breadcrumbs
+        items={[{ label: "Templates", href: "/templates" }, { label: template.name, href: `/templates/${template.id}` }, { label: "Edit" }]}
+      />
       <PageHeader
         title={template.name}
         description="Changes are kept automatically. Save to publish them as a new version."
